@@ -12,6 +12,13 @@ export const MAX_TOLERANCE = 0.5;
 /** Softness slider 0–100 spans a fade band 0–0.25 wide above the tolerance. */
 export const MAX_SOFTNESS = 0.25;
 
+/**
+ * - `connected`: remove only background reachable from the image border, so
+ *   matching colors enclosed by the subject (eyes, letter counters) survive.
+ * - `global`: remove every matching pixel, wherever it is.
+ */
+export type KeyMode = "connected" | "global";
+
 export interface ColorKeyOptions {
   /** Background colors to remove. */
   colors: RGB[];
@@ -19,6 +26,7 @@ export interface ColorKeyOptions {
   tolerance: number;
   /** Width (0–1) of the band above `tolerance` that fades from clear to opaque. */
   softness: number;
+  mode: KeyMode;
 }
 
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
@@ -57,9 +65,50 @@ export function computeKeep(
   return { keep, nearest };
 }
 
+/**
+ * Flood fill from the border through removable pixels (keep < 255), then reset
+ * every pixel the fill never reached back to fully kept. 4-connected, so the
+ * fill can't slip through a diagonal gap in a thin anti-aliased line.
+ */
+export function keepOnlyBorderConnected(keep: Uint8ClampedArray, width: number, height: number) {
+  const count = width * height;
+  if (count === 0) return;
+  const reached = new Uint8Array(count);
+  // Each pixel is queued at most once, so a flat array doubles as the queue.
+  const queue = new Uint32Array(count);
+  let head = 0;
+  let tail = 0;
+  const visit = (i: number) => {
+    if (reached[i] || keep[i] === 255) return;
+    reached[i] = 1;
+    queue[tail++] = i;
+  };
+
+  for (let x = 0; x < width; x++) {
+    visit(x);
+    visit((height - 1) * width + x);
+  }
+  for (let y = 1; y < height - 1; y++) {
+    visit(y * width);
+    visit(y * width + width - 1);
+  }
+
+  while (head < tail) {
+    const i = queue[head++];
+    const x = i % width;
+    if (x > 0) visit(i - 1);
+    if (x < width - 1) visit(i + 1);
+    if (i >= width) visit(i - width);
+    if (i < count - width) visit(i + width);
+  }
+
+  for (let i = 0; i < count; i++) if (!reached[i]) keep[i] = 255;
+}
+
 /** Return a copy of `buf` with the key colors made transparent. The input is untouched. */
 export function applyColorKey(buf: PixelBuffer, options: ColorKeyOptions): PixelBuffer {
   const { keep } = computeKeep(buf, options);
+  if (options.mode === "connected") keepOnlyBorderConnected(keep, buf.width, buf.height);
   const src = buf.data;
   const out = new Uint8ClampedArray(src);
 

@@ -27,8 +27,19 @@ const opts = (o: Partial<ColorKeyOptions>): ColorKeyOptions => ({
   colors: [WHITE],
   tolerance: 0,
   softness: 0,
+  mode: "global",
   ...o,
 });
+
+/** White frame around a black ring with a white hole in the middle. */
+const ringed = () =>
+  image([
+    [W, W, W, W, W],
+    [W, K, K, K, W],
+    [W, K, W, K, W],
+    [W, K, K, K, W],
+    [W, W, W, W, W],
+  ]);
 
 describe("applyColorKey", () => {
   it("clears exact matches and leaves everything else opaque", () => {
@@ -76,6 +87,50 @@ describe("applyColorKey", () => {
     const out = applyColorKey(src, opts({}));
     expect(Array.from(src.data)).toEqual(before);
     expect(rgbAt(out, 1)).toEqual([10, 20, 30]);
+  });
+
+  it("in global mode, also removes matches enclosed by the subject", () => {
+    const out = applyColorKey(ringed(), opts({ mode: "global" }));
+    expect(alpha(out, 0, 0)).toBe(0);
+    expect(alpha(out, 2, 2)).toBe(0);
+  });
+
+  it("in connected mode, keeps matches the border can't reach", () => {
+    const out = applyColorKey(ringed(), opts({ mode: "connected" }));
+    expect(alpha(out, 0, 0)).toBe(0);
+    expect(alpha(out, 4, 2)).toBe(0);
+    expect(alpha(out, 1, 1)).toBe(255);
+    expect(alpha(out, 2, 2)).toBe(255);
+  });
+
+  it("in connected mode, doesn't leak through diagonal gaps", () => {
+    const src = image([
+      [W, K, W],
+      [K, W, K],
+      [W, K, W],
+    ]);
+    const out = applyColorKey(src, opts({ mode: "connected" }));
+    expect(alpha(out, 0, 0)).toBe(0);
+    expect(alpha(out, 1, 1)).toBe(255);
+  });
+
+  it("in connected mode, fades soft-band pixels the fill reaches", () => {
+    const grey: Px = [220, 220, 220];
+    const src = image([[W, grey, K, W]]);
+    const out = applyColorKey(src, opts({ mode: "connected", tolerance: 0.02, softness: 0.3 }));
+    expect(alpha(out, 1)).toBeGreaterThan(0);
+    expect(alpha(out, 1)).toBeLessThan(255);
+  });
+
+  it("in connected mode, enters through already-transparent border pixels", () => {
+    const clear: Px = [0, 0, 0, 0];
+    const src = image([
+      [clear, clear, clear],
+      [clear, W, clear],
+      [clear, clear, clear],
+    ]);
+    const out = applyColorKey(src, opts({ mode: "connected" }));
+    expect(alpha(out, 1, 1)).toBe(0);
   });
 
   it("returns an unchanged copy when there is nothing to key", () => {
