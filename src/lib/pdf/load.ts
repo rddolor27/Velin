@@ -9,7 +9,8 @@ import { newId } from "@/store/editor-store";
 
 let workerConfigured = false;
 
-function ensureWorker() {
+/** Point PDF.js at its worker. Call before any getDocument. */
+export function ensurePdfWorker() {
   if (workerConfigured) return;
   // Served from /public; version matches the installed pdfjs-dist (see plan).
   // Prefix with the base path so it resolves under a project page (/Velin/).
@@ -28,7 +29,7 @@ export interface LoadedPdf {
  * `bytes` is copied first so the caller's pristine buffer is never detached.
  */
 export async function loadPdf(bytes: ArrayBuffer): Promise<LoadedPdf> {
-  ensureWorker();
+  ensurePdfWorker();
   const data = bytes.slice(0);
   const pdf = await pdfjs.getDocument({ data }).promise;
 
