@@ -1,7 +1,7 @@
 "use client";
 
 import type { PixelBuffer } from "./color-key";
-import { scaleToFitArea, scaledSize } from "./dimensions";
+import { fitLongestSide, scaleToFitArea, scaledSize } from "./dimensions";
 
 /**
  * Browsers cap canvas area — Safari is the tightest at roughly 16.7M pixels,
@@ -44,6 +44,26 @@ export function readPixels(source: ImageBitmap, maxPixels = MAX_CANVAS_PIXELS): 
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(source, 0, 0, width, height);
   return { data: ctx.getImageData(0, 0, width, height).data, width, height };
+}
+
+/**
+ * A small preview of `bitmap` as a data URL, its longer side at most `maxSide`
+ * pixels. With a `background` it's flattened onto that color as JPEG; without,
+ * it's WebP (PNG where the browser can't write WebP), keeping transparency.
+ */
+export function bitmapThumbnail(bitmap: ImageBitmap, maxSide: number, background?: string): string {
+  const { width, height } = fitLongestSide(bitmap.width, bitmap.height, maxSide);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = context2d(canvas);
+  if (background) {
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, width, height);
+  }
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  return background ? canvas.toDataURL("image/jpeg", 0.8) : canvas.toDataURL("image/webp", 0.8);
 }
 
 /** Show pixels on a canvas, resizing its backing store to match. */

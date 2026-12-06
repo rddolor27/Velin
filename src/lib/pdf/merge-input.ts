@@ -1,6 +1,6 @@
 "use client";
 
-import { decodeImage, encodePixels, readPixels } from "@/lib/image/canvas";
+import { bitmapThumbnail, decodeImage, encodePixels, readPixels } from "@/lib/image/canvas";
 import { jpegOrientation } from "@/lib/image/exif";
 import { countPdfPages, type MergeSource } from "./merge";
 import { parsePageRanges } from "./page-ranges";
@@ -11,6 +11,8 @@ export const MERGE_ACCEPT = "application/pdf,.pdf,image/*";
 
 /** Card thumbnails are drawn this many CSS pixels wide. */
 const THUMBNAIL_WIDTH = 48;
+/** Longest side of an image's thumbnail: the card's 48×64 box at 2× density. */
+const IMAGE_THUMBNAIL_SIDE = 128;
 
 /** A file in the merge list. */
 export interface MergeEntry {
@@ -64,7 +66,7 @@ export async function inspectFile(file: File): Promise<MergeEntry> {
       pageCount: 1,
       width: bitmap.width,
       height: bitmap.height,
-      thumbnail: imageThumbnail(bitmap),
+      thumbnail: bitmapThumbnail(bitmap, IMAGE_THUMBNAIL_SIDE, "#fff"), // the page it'll sit on
     };
   } finally {
     bitmap.close();
@@ -73,18 +75,6 @@ export async function inspectFile(file: File): Promise<MergeEntry> {
 
 export async function pdfThumbnail(file: File): Promise<string> {
   return firstPageThumbnail(await file.arrayBuffer(), THUMBNAIL_WIDTH);
-}
-
-function imageThumbnail(bitmap: ImageBitmap): string {
-  const width = THUMBNAIL_WIDTH * 2;
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = Math.max(1, Math.round((bitmap.height / bitmap.width) * width));
-  const context = canvas.getContext("2d")!;
-  context.fillStyle = "#fff"; // the page it'll sit on
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", 0.8);
 }
 
 /** The pages an entry contributes, or null if its page ranges don't parse. */
