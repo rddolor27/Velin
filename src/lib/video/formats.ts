@@ -53,6 +53,11 @@ export function formatsFor(keep: KeepTracks, audioCodec: string | null): OutputF
   return FORMATS.filter((f) => f.kind === kind && (!f.copyOnly || f.copyOnly === audioCodec));
 }
 
+/** Uncompressed audio codecs, by mediabunny id. */
+export function isPcmCodec(codec: string | null): boolean {
+  return !!codec && (codec.startsWith("pcm-") || codec === "ulaw" || codec === "alaw");
+}
+
 /** Containers whose video output keeps the source's own format; anything else becomes MP4. */
 const SAME_CONTAINER: Record<string, OutputFormatId> = {
   WebM: "webm",
@@ -73,7 +78,7 @@ export function defaultFormat(
   if (keep !== "audio") return SAME_CONTAINER[inputFormat] ?? "mp4";
   if (audioCodec === "mp3" || audioCodec === "flac") return audioCodec;
   if (audioCodec === "opus" || audioCodec === "vorbis") return "ogg";
-  if (audioCodec?.startsWith("pcm-") || audioCodec === "ulaw" || audioCodec === "alaw") return "wav";
+  if (isPcmCodec(audioCodec)) return "wav";
   return "m4a";
 }
 

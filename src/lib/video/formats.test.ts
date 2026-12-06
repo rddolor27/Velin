@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { cutNote, defaultFormat, describeDiscard, formatsFor, getOutputFormat } from "./formats";
+import {
+  cutNote,
+  defaultFormat,
+  describeDiscard,
+  formatsFor,
+  getOutputFormat,
+  isPcmCodec,
+} from "./formats";
 
 const ids = (list: { id: string }[]) => list.map((f) => f.id);
 
@@ -41,6 +48,16 @@ describe("defaultFormat", () => {
     for (const codec of ["aac", "mp3", "opus", "vorbis", "flac", "pcm-s24", "ac3", null]) {
       expect(ids(formatsFor("audio", codec))).toContain(defaultFormat("audio", "MP4", codec));
     }
+  });
+});
+
+describe("isPcmCodec", () => {
+  it("recognizes uncompressed codecs", () => {
+    expect(isPcmCodec("pcm-s16")).toBe(true);
+    expect(isPcmCodec("pcm-f32be")).toBe(true);
+    expect(isPcmCodec("ulaw")).toBe(true);
+    expect(isPcmCodec("aac")).toBe(false);
+    expect(isPcmCodec(null)).toBe(false);
   });
 });
 

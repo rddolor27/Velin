@@ -1,6 +1,7 @@
 "use client";
 
 import type {
+  ConversionAudioOptions,
   Input,
   InputAudioTrack,
   InputVideoTrack,
@@ -10,6 +11,7 @@ import type {
 import {
   describeDiscard,
   getOutputFormat,
+  isPcmCodec,
   type KeepTracks,
   type OutputFormatId,
 } from "./formats";
@@ -119,6 +121,21 @@ function createOutputFormat(mb: Mediabunny, id: OutputFormatId): OutputFormat {
 }
 
 /**
+ * Copied audio can only be cut between packets, and PCM packets run long
+ * (tenths of a second), which would leave a cut audibly early or late.
+ * Re-encoding PCM is lossless, so do that instead, to the same codec where the
+ * container takes it.
+ */
+function pcmAudioOptions(format: OutputFormat) {
+  const supported: string[] = format.getSupportedAudioCodecs();
+  return async (track: InputAudioTrack): Promise<ConversionAudioOptions> => {
+    const codec = await track.getCodec();
+    if (!codec || !isPcmCodec(codec)) return {};
+    return { forceTranscode: true, codec: supported.includes(codec) ? codec : undefined };
+  };
+}
+
+/**
  * An opened video or audio file: what's in it, frames from it, and cuts of it.
  * Everything is read from the local file through WebCodecs — nothing is uploaded.
  */
@@ -205,18 +222,22 @@ export class MediaSession {
   async trim({ start, end, keep, format, onProgress, signal }: TrimOptions): Promise<TrimResult> {
     const { mb } = this;
     const info = getOutputFormat(format);
+    const outputFormat = createOutputFormat(mb, format);
     const target = new mb.BufferTarget();
-    const output = new mb.Output({ format: createOutputFormat(mb, format), target });
+    const output = new mb.Output({ format: outputFormat, target });
     const conversion = await mb.Conversion.init({
       input: this.input,
       output,
       trim: { start: Math.max(start, this.firstTimestamp), end },
       video: keep === "audio" ? { discard: true } : {},
-      audio: keep === "video" ? { discard: true } : {},
-      // Audio-only containers can't begin partway into a packet. Letting the
-      // audio shift by up to a packet (a few milliseconds) means it can be
-      // copied instead of re-encoded — and MP3 or FLAC couldn't be re-encoded.
-      copy: info.kind === "audio" ? { shiftTolerance: 0.5 } : {},
+      audio: keep === "video" ? { discard: true } : pcmAudioOptions(outputFormat),
+      // MP4-family files hide the codec warm-up before a cut at negative times,
+      // so their copies are exact. Plain audio containers can't, so copy whole
+      // packets from inside the cut instead — off by at most one packet (~25 ms)
+      // — rather than re-encode, which MP3 and FLAC couldn't do anyway.
+      copy: info.kind === "audio" && format !== "m4a"
+        ? { boundaryPolicy: "shrink", shiftTolerance: 0.25 }
+        : {},
       showWarnings: false,
     });
 
