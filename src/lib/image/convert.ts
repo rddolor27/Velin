@@ -9,8 +9,8 @@ export const CONVERT_ACCEPT = "image/*,.heic,.heif";
 
 const IMAGE_NAME = /\.(png|jpe?g|webp|gif|bmp|avif|svg|ico|heic|heif|tiff?)$/i;
 
-/** Longest side of a card thumbnail: the card's image box at 2× density. */
-const THUMBNAIL_SIDE = 320;
+/** Longest side of a card thumbnail: sharp at 2× density on the widest cards. */
+const THUMBNAIL_SIDE = 480;
 
 /** An image in the converter's list. */
 export interface ConvertEntry {
