@@ -27,7 +27,7 @@ export async function decodeImage(file: Blob): Promise<ImageBitmap> {
   }
 }
 
-function context2d(canvas: HTMLCanvasElement, willReadFrequently = false) {
+export function context2d(canvas: HTMLCanvasElement, willReadFrequently = false) {
   const ctx = canvas.getContext("2d", { willReadFrequently });
   if (!ctx) throw new Error("Canvas 2D isn't available in this browser.");
   return ctx;
