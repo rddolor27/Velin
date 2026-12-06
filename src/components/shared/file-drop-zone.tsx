@@ -4,11 +4,9 @@ import { useImperativeHandle, useRef, useState } from "react";
 import { FileUp, LoaderCircle, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { FileInput, type FileInputHandle } from "./file-input";
 
-export interface FileDropZoneHandle {
-  /** Open the system file picker, e.g. from a header button. */
-  open: () => void;
-}
+export type FileDropZoneHandle = FileInputHandle;
 
 interface FileDropZoneProps {
   /** Passed to the hidden input's `accept` attribute. */
@@ -37,33 +35,22 @@ export function FileDropZone({
   className,
   ref,
 }: FileDropZoneProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<FileInputHandle>(null);
   const [dragging, setDragging] = useState(false);
 
-  useImperativeHandle(ref, () => ({ open: () => inputRef.current?.click() }), []);
+  useImperativeHandle(ref, () => ({ open: () => inputRef.current?.open() }), []);
 
-  const deliver = (list: FileList | null | undefined) => {
-    const files = Array.from(list ?? []);
+  const deliver = (files: File[]) => {
     if (files.length > 0) onFiles(multiple ? files : files.slice(0, 1));
   };
 
   return (
     <>
-      <input
-        ref={inputRef}
-        type="file"
-        accept={accept}
-        multiple={multiple}
-        className="hidden"
-        onChange={(e) => {
-          deliver(e.target.files);
-          e.target.value = ""; // allow picking the same file again
-        }}
-      />
+      <FileInput ref={inputRef} accept={accept} multiple={multiple} onFiles={deliver} />
       <button
         type="button"
         disabled={busy}
-        onClick={() => inputRef.current?.click()}
+        onClick={() => inputRef.current?.open()}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -75,7 +62,7 @@ export function FileDropZone({
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          deliver(e.dataTransfer.files);
+          deliver(Array.from(e.dataTransfer.files));
         }}
         className={cn(
           "group flex w-full flex-col items-center gap-4 rounded-2xl border-2 border-dashed bg-background/60 px-8 py-14 shadow-sm backdrop-blur transition-colors disabled:cursor-progress",
