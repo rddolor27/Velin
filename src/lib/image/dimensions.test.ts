@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { fitInBox, scaleToFitArea, scaledSize } from "./dimensions";
+import { fitInBox, fitLongestSide, scaleToFitArea, scaledSize } from "./dimensions";
+
+describe("fitLongestSide", () => {
+  it("shrinks the longer side to the limit", () => {
+    expect(fitLongestSide(4000, 3000, 1920)).toEqual({ width: 1920, height: 1440 });
+    expect(fitLongestSide(1080, 1920, 1280)).toEqual({ width: 720, height: 1280 });
+  });
+
+  it("leaves smaller images alone", () => {
+    expect(fitLongestSide(800, 600, 1920)).toEqual({ width: 800, height: 600 });
+  });
+});
 
 describe("scaleToFitArea", () => {
   it("leaves images within the budget alone", () => {

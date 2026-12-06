@@ -17,6 +17,11 @@ export function scaledSize(width: number, height: number, scale: number): Size {
   };
 }
 
+/** Shrink so the longer side is at most `maxSide`, keeping the aspect ratio. Never enlarges. */
+export function fitLongestSide(width: number, height: number, maxSide: number): Size {
+  return scaledSize(width, height, Math.min(1, maxSide / Math.max(width, height)));
+}
+
 /** Largest size with the image's aspect ratio that fits inside the box. */
 export function fitInBox(width: number, height: number, boxWidth: number, boxHeight: number): Size {
   if (width <= 0 || height <= 0 || boxWidth <= 0 || boxHeight <= 0) return { width: 0, height: 0 };
