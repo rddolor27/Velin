@@ -2,7 +2,7 @@
 
 import * as pdfjs from "pdfjs-dist";
 
-import { ensurePdfWorker } from "./load";
+import { ensurePdfWorker } from "./worker";
 
 /** The first page of a PDF as a JPEG data URL, `width` CSS pixels wide. */
 export async function firstPageThumbnail(bytes: ArrayBuffer, width: number): Promise<string> {
