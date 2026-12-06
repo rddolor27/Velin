@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
+  Camera,
   CirclePlay,
   Download,
   FileVideo,
@@ -143,6 +144,17 @@ export function CutterWorkspace({ source, onOpen, busy }: Props) {
     stopAtRef.current = null;
     setPlaying(false);
     if (videoRef.current) setTime(videoRef.current.currentTime);
+  };
+
+  const saveFrame = async () => {
+    const t = now();
+    try {
+      const png = await session.framePng(t);
+      if (!png) throw new Error("There's no frame to save at this point.");
+      downloadBlob(png, outputFileName(file.name, `frame at ${t.toFixed(2)}s`, "png"));
+    } catch (err) {
+      toast.error((err as Error)?.message || "Couldn't save the frame.");
+    }
   };
 
   /** Where playback really is; during play the player runs ahead of `time` between frames. */
@@ -317,6 +329,18 @@ export function CutterWorkspace({ source, onOpen, busy }: Props) {
                 <CirclePlay />
                 <span className="hidden sm:inline">Play clip</span>
               </Button>
+              {video?.canDecode && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="rounded-full"
+                  onClick={saveFrame}
+                  aria-label="Save this frame as a PNG"
+                >
+                  <Camera />
+                  <span className="hidden sm:inline">Save frame</span>
+                </Button>
+              )}
             </div>
           </main>
 

@@ -8,6 +8,7 @@ import type {
   OutputFormat,
 } from "mediabunny";
 
+import { canvasToBlob } from "@/lib/image/canvas";
 import {
   describeDiscard,
   getOutputFormat,
@@ -222,6 +223,15 @@ export class MediaSession {
     const sink = new this.mb.CanvasSink(track, height ? { height } : {});
     const frame = await sink.getCanvas(Math.max(seconds, this.firstTimestamp));
     return frame?.canvas ?? null;
+  }
+
+  /** The full-size frame showing at `seconds`, as a PNG. */
+  async framePng(seconds: number): Promise<Blob | null> {
+    const canvas = await this.frameAt(seconds);
+    if (!canvas) return null;
+    return "convertToBlob" in canvas
+      ? canvas.convertToBlob({ type: "image/png" })
+      : canvasToBlob(canvas, "image/png");
   }
 
   /** Cut `start`–`end` into a new file in the chosen format. */
