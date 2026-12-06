@@ -6,7 +6,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import { normalizeRotation } from "@/lib/coords";
 import type { PageEntry } from "@/lib/types";
 import { newId } from "@/store/editor-store";
-import { ensurePdfWorker } from "./worker";
+import { configurePdfWorker } from "./worker";
 
 export interface LoadedPdf {
   pdf: PDFDocumentProxy;
@@ -18,7 +18,7 @@ export interface LoadedPdf {
  * `bytes` is copied first so the caller's pristine buffer is never detached.
  */
 export async function loadPdf(bytes: ArrayBuffer): Promise<LoadedPdf> {
-  ensurePdfWorker();
+  configurePdfWorker(pdfjs);
   const data = bytes.slice(0);
   const pdf = await pdfjs.getDocument({ data }).promise;
 

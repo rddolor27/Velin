@@ -1,12 +1,12 @@
 "use client";
 
-import * as pdfjs from "pdfjs-dist";
-
-import { ensurePdfWorker } from "./worker";
+import { configurePdfWorker } from "./worker";
 
 /** The first page of a PDF as a JPEG data URL, `width` CSS pixels wide. */
 export async function firstPageThumbnail(bytes: ArrayBuffer, width: number): Promise<string> {
-  ensurePdfWorker();
+  // Imported here, not at the top: PDF.js can't be evaluated during server rendering.
+  const pdfjs = await import("pdfjs-dist");
+  configurePdfWorker(pdfjs);
   // PDF.js detaches the buffer it's given; keep the caller's intact.
   const task = pdfjs.getDocument({ data: bytes.slice(0) });
   try {
