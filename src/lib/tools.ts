@@ -1,4 +1,4 @@
-import { Eraser, FilePen, Files, Scissors, type LucideIcon } from "lucide-react";
+import { Eraser, FilePen, Files, Images, Scissors, type LucideIcon } from "lucide-react";
 
 export type ToolCategory = "PDF" | "Image" | "Video";
 
@@ -46,6 +46,16 @@ export const TOOLS: ToolInfo[] = [
       "Key out the background color of logos, product shots and screenshots, and save a transparent PNG.",
     category: "Image",
     icon: Eraser,
+  },
+  {
+    id: "convert-image",
+    href: "/convert-image",
+    name: "Convert Image",
+    summary: "Convert, compress and resize images",
+    description:
+      "Switch between JPEG, PNG and WebP, shrink file sizes, and resize for the web, one image or a whole batch.",
+    category: "Image",
+    icon: Images,
   },
   {
     id: "cut-video",
