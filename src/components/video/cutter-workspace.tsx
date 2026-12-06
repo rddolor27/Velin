@@ -30,6 +30,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { FileInput, type FileInputHandle } from "@/components/shared/file-input";
 import { ToolHeader } from "@/components/shared/tool-header";
+import { Filmstrip } from "./filmstrip";
 import { MediaStage } from "./media-stage";
 import { Timeline } from "./timeline";
 import type { MediaSource } from "./video-cutter";
@@ -226,7 +227,9 @@ export function CutterWorkspace({ source, onOpen, busy }: Props) {
               step={step}
               onRangeChange={setRange}
               onSeek={seek}
-            />
+            >
+              {video && <Filmstrip session={session} />}
+            </Timeline>
             <div className="mt-2 flex justify-between px-3.5 text-xs tabular-nums text-muted-foreground">
               <span>{formatTimecode(range.start)}</span>
               <span className="text-foreground">{formatTimecode(clipLength)} selected</span>
