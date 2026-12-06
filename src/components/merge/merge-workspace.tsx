@@ -84,7 +84,7 @@ export function MergeWorkspace({ entries, onEntriesChange, onAdd, adding }: Prop
       const bytes = await mergeToPdf(sources, imagePageSize);
       downloadBytes(bytes, outputFileName(entries[0].file.name, "merged", "pdf"), "application/pdf");
       toast.success(
-        `Merged ${totalPages} ${totalPages === 1 ? "page" : "pages"} into a ${formatBytes(bytes.length)} PDF.`,
+        `Merged ${totalPages} ${totalPages === 1 ? "page" : "pages"} into one ${formatBytes(bytes.length)} PDF.`,
       );
     } catch (err) {
       console.error(err);

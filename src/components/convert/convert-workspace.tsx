@@ -111,7 +111,7 @@ export function ConvertWorkspace({ entries, onEntriesChange, onAdd, adding }: Pr
     const change = sizeChange(before, after);
     if (items.length === 1) {
       saveOne(items[0].entry, items[0].result);
-      toast.success(`Saved a ${formatBytes(after)} ${info.label} (${change}).`);
+      toast.success(`Saved as ${info.label}: ${formatBytes(before)} → ${formatBytes(after)} (${change}).`);
       return;
     }
     const taken = new Set<string>();

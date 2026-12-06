@@ -229,7 +229,7 @@ export function CutterWorkspace({ source, onOpen, busy }: Props) {
       });
       const suffix = keep === "audio" && video ? "audio" : "clip";
       downloadBlob(blob, outputFileName(file.name, suffix, output.extension));
-      toast.success(`Saved a ${formatBytes(blob.size)} ${output.label}.`);
+      toast.success(`Saved the ${output.label} (${formatBytes(blob.size)}).`);
       for (const warning of warnings) toast.warning(warning);
     } catch (err) {
       if (controller.signal.aborted) {

@@ -147,7 +147,7 @@ export function RemoverWorkspace({ source, onOpen, busy }: Props) {
       if (capped) {
         toast.info(`Saved at ${width}×${height}, the largest size browsers handle reliably.`);
       } else {
-        toast.success(`Saved a ${formatBytes(blob.size)} PNG.`);
+        toast.success(`Saved the PNG (${formatBytes(blob.size)}).`);
       }
     } catch (err) {
       toast.error((err as Error)?.message || "Couldn't save the image.");
