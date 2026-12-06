@@ -2,7 +2,8 @@ import { channelDistance, type RGB } from "./color";
 
 /** Raw RGBA pixels, row-major — the shape of ImageData without needing the DOM. */
 export interface PixelBuffer {
-  data: Uint8ClampedArray;
+  /** ArrayBuffer-backed, as `new ImageData()` requires. */
+  data: Uint8ClampedArray<ArrayBuffer>;
   width: number;
   height: number;
 }
