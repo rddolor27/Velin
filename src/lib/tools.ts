@@ -1,4 +1,4 @@
-import { Eraser, FilePen, Scissors, type LucideIcon } from "lucide-react";
+import { Eraser, FilePen, Files, Scissors, type LucideIcon } from "lucide-react";
 
 export type ToolCategory = "PDF" | "Image" | "Video";
 
@@ -26,6 +26,16 @@ export const TOOLS: ToolInfo[] = [
       "Remove, reorder, rotate and extract pages. Add text, place signatures, and draw freehand.",
     category: "PDF",
     icon: FilePen,
+  },
+  {
+    id: "merge-pdf",
+    href: "/merge-pdf",
+    name: "Merge PDF",
+    summary: "Combine PDFs and images into one PDF",
+    description:
+      "Put PDFs and images in any order, keep only the pages you need, and save them as a single PDF.",
+    category: "PDF",
+    icon: Files,
   },
   {
     id: "remove-background",
