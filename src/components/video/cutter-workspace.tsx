@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Download, FileVideo, LoaderCircle, Pause, Play, X } from "lucide-react";
+import {
+  CirclePlay,
+  Download,
+  FileVideo,
+  LoaderCircle,
+  Pause,
+  Play,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { downloadBlob } from "@/lib/download";
@@ -20,6 +28,7 @@ import { clampTime, markEnd, markStart, type TrimRange } from "@/lib/video/range
 import { formatTimecode } from "@/lib/video/time";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
 import {
   Select,
   SelectContent,
@@ -78,6 +87,8 @@ export function CutterWorkspace({ source, onOpen, busy }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const pickerRef = useRef<FileInputHandle>(null);
   const exportRef = useRef<AbortController | null>(null);
+  /** Where "Play selection" pauses; null during ordinary playback. */
+  const stopAtRef = useRef<number | null>(null);
 
   // Abandon a running export when the workspace goes away.
   useEffect(() => () => exportRef.current?.abort(), []);
@@ -87,6 +98,14 @@ export function CutterWorkspace({ source, onOpen, busy }: Props) {
     const player = videoRef.current;
     if (!playing || !player) return;
     let frame = requestAnimationFrame(function tick() {
+      const stopAt = stopAtRef.current;
+      if (stopAt !== null && player.currentTime >= stopAt) {
+        stopAtRef.current = null;
+        player.pause();
+        player.currentTime = stopAt;
+        setTime(stopAt);
+        return;
+      }
       setTime(player.currentTime);
       frame = requestAnimationFrame(tick);
     });
@@ -95,6 +114,7 @@ export function CutterWorkspace({ source, onOpen, busy }: Props) {
 
   const seek = (t: number) => {
     const next = clampTime(t, duration);
+    stopAtRef.current = null;
     setTime(next);
     const player = videoRef.current;
     if (player && playable) player.currentTime = next;
@@ -109,7 +129,18 @@ export function CutterWorkspace({ source, onOpen, busy }: Props) {
     player.play().catch(() => {});
   };
 
+  /** Play just the clip, from its start, pausing at its end. */
+  const playSelection = () => {
+    const player = videoRef.current;
+    if (!player || !playable) return;
+    player.currentTime = range.start;
+    setTime(range.start);
+    stopAtRef.current = range.end;
+    player.play().catch(() => {});
+  };
+
   const stopped = () => {
+    stopAtRef.current = null;
     setPlaying(false);
     if (videoRef.current) setTime(videoRef.current.currentTime);
   };
@@ -259,7 +290,7 @@ export function CutterWorkspace({ source, onOpen, busy }: Props) {
               />
             </div>
 
-            <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border bg-background/90 p-1 pr-4 shadow-sm backdrop-blur">
+            <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border bg-background/90 p-1 shadow-sm backdrop-blur">
               <Button
                 variant="ghost"
                 size="icon"
@@ -270,10 +301,22 @@ export function CutterWorkspace({ source, onOpen, busy }: Props) {
               >
                 {playing ? <Pause /> : <Play />}
               </Button>
-              <span className="whitespace-nowrap text-sm tabular-nums">
+              <span className="whitespace-nowrap px-1 text-sm tabular-nums">
                 {formatTimecode(time)}
                 <span className="text-muted-foreground"> / {formatTimecode(duration)}</span>
               </span>
+              <Separator orientation="vertical" className="mx-1 h-5" />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="rounded-full"
+                onClick={playSelection}
+                disabled={!playable}
+                aria-label="Play the clip"
+              >
+                <CirclePlay />
+                <span className="hidden sm:inline">Play clip</span>
+              </Button>
             </div>
           </main>
 
