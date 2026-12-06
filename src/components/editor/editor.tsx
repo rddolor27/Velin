@@ -22,6 +22,20 @@ export function Editor() {
     setPdf(null);
   }, [closeDocument]);
 
+  // Every PDF.js document owns a worker thread. Destroy it once the document is
+  // no longer shown — after opening another file or leaving for another tool.
+  // Deferred a tick so unmounting pages cancel their in-flight renders first.
+  useEffect(() => {
+    if (!pdf) return;
+    return () => {
+      setTimeout(() => void pdf.loadingTask.destroy(), 0);
+    };
+  }, [pdf]);
+
+  // The store outlives this component; don't strand the file's bytes in memory
+  // when the user navigates away from the editor.
+  useEffect(() => () => useEditorStore.getState().closeDocument(), []);
+
   // Keyboard shortcuts.
   useEffect(() => {
     if (!pdf) return;
