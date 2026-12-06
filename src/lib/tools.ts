@@ -1,4 +1,4 @@
-import { FilePen, type LucideIcon } from "lucide-react";
+import { Eraser, FilePen, type LucideIcon } from "lucide-react";
 
 export type ToolCategory = "PDF" | "Image" | "Video";
 
@@ -26,6 +26,16 @@ export const TOOLS: ToolInfo[] = [
       "Remove, reorder, rotate and extract pages. Add text, place signatures, and draw freehand.",
     category: "PDF",
     icon: FilePen,
+  },
+  {
+    id: "remove-background",
+    href: "/remove-background",
+    name: "Remove Background",
+    summary: "Make a solid background transparent",
+    description:
+      "Key out the background color of logos, product shots and screenshots, and save a transparent PNG.",
+    category: "Image",
+    icon: Eraser,
   },
 ];
 
