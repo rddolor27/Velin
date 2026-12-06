@@ -4,9 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 import { useEditorStore } from "@/store/editor-store";
-import { Landing } from "@/components/landing/landing";
 import { PageView } from "./page-view";
 import { PdfContext } from "./pdf-context";
+import { PdfLanding } from "./pdf-landing";
 import { ThumbnailSidebar } from "./thumbnail-sidebar";
 import { Toolbar } from "./toolbar";
 import { ToolOptions } from "./tool-options";
@@ -49,7 +49,7 @@ export function Editor() {
   }, [pdf]);
 
   if (!sourceBytes || !pdf) {
-    return <Landing onLoaded={setPdf} />;
+    return <PdfLanding onLoaded={setPdf} />;
   }
 
   return (

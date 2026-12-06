@@ -1,10 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import {
   FileUp,
   Highlighter,
-  Loader2,
   Lock,
   MousePointerClick,
   PenLine,
@@ -13,10 +12,10 @@ import {
 } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
-import { cn } from "@/lib/utils";
 import { useLoadPdf } from "@/lib/use-load-pdf";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { FileDropZone, type FileDropZoneHandle } from "@/components/shared/file-drop-zone";
+import { ToolHeader } from "@/components/shared/tool-header";
 
 const FEATURES = [
   { icon: MousePointerClick, title: "Organize pages", body: "Remove, reorder, rotate, and extract pages by dragging thumbnails." },
@@ -27,42 +26,18 @@ const FEATURES = [
   { icon: Lock, title: "Private by design", body: "Everything runs in your browser. Your file is never uploaded." },
 ];
 
-export function Landing({ onLoaded }: { onLoaded: (pdf: PDFDocumentProxy) => void }) {
+/** The PDF editor's start screen, shown until a document is open. */
+export function PdfLanding({ onLoaded }: { onLoaded: (pdf: PDFDocumentProxy) => void }) {
   const { loadFile, busy } = useLoadPdf(onLoaded);
-  const [dragging, setDragging] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const openPicker = () => inputRef.current?.click();
+  const dropRef = useRef<FileDropZoneHandle>(null);
 
   return (
     <div className="velin-landing relative flex min-h-screen flex-col">
-      <input
-        ref={inputRef}
-        type="file"
-        accept="application/pdf,.pdf"
-        className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) void loadFile(file);
-          e.target.value = "";
-        }}
-      />
-
-      {/* Top bar */}
-      <header className="z-10 flex items-center justify-between px-6 py-5 sm:px-10">
-        <div className="flex items-baseline gap-2">
-          <span className="font-serif text-2xl font-semibold tracking-tight">Velin</span>
-          <span className="hidden text-xs uppercase tracking-[0.2em] text-muted-foreground sm:inline">
-            PDF Editor
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={openPicker}>
-            Open PDF
-          </Button>
-          <ThemeToggle />
-        </div>
-      </header>
+      <ToolHeader toolId="edit-pdf">
+        <Button variant="ghost" size="sm" onClick={() => dropRef.current?.open()}>
+          Open PDF
+        </Button>
+      </ToolHeader>
 
       {/* Hero */}
       <main className="z-10 flex flex-1 flex-col items-center px-6 pb-20 pt-8 text-center sm:pt-16">
@@ -80,40 +55,16 @@ export function Landing({ onLoaded }: { onLoaded: (pdf: PDFDocumentProxy) => voi
           uploads your document. Open a file to start.
         </p>
 
-        {/* Drop card */}
-        <button
-          type="button"
-          onClick={openPicker}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragging(false);
-            const file = e.dataTransfer.files?.[0];
-            if (file) void loadFile(file);
-          }}
-          className={cn(
-            "group mt-10 flex w-full max-w-xl flex-col items-center gap-4 rounded-2xl border-2 border-dashed bg-background/60 px-8 py-14 shadow-sm backdrop-blur transition-colors",
-            dragging
-              ? "border-brand bg-brand/5"
-              : "border-border hover:border-brand/60 hover:bg-background/80",
-          )}
-        >
-          {busy ? (
-            <Loader2 className="h-10 w-10 animate-spin text-brand" />
-          ) : (
-            <FileUp className="h-10 w-10 text-muted-foreground transition-colors group-hover:text-brand" />
-          )}
-          <div className="space-y-1">
-            <p className="text-lg font-medium">
-              {busy ? "Opening…" : "Drop a PDF here, or click to browse"}
-            </p>
-            <p className="text-sm text-muted-foreground">Works with any PDF on your device.</p>
-          </div>
-        </button>
+        <FileDropZone
+          ref={dropRef}
+          accept="application/pdf,.pdf"
+          busy={busy}
+          icon={FileUp}
+          title="Drop a PDF here, or click to browse"
+          hint="Works with any PDF on your device."
+          onFiles={([file]) => void loadFile(file)}
+          className="mt-10 max-w-xl"
+        />
 
         {/* Features */}
         <section className="mt-24 w-full max-w-5xl">
@@ -143,7 +94,7 @@ export function Landing({ onLoaded }: { onLoaded: (pdf: PDFDocumentProxy) => voi
               <h2 className="font-serif text-2xl font-semibold">Nothing leaves this tab</h2>
               <p className="mt-1 text-muted-foreground">
                 Velin has no backend. Your PDF is read, edited, and saved entirely in your
-                browser — so there's nothing to upload, store, or leak.
+                browser — so there&apos;s nothing to upload, store, or leak.
               </p>
             </div>
           </div>
@@ -151,7 +102,7 @@ export function Landing({ onLoaded }: { onLoaded: (pdf: PDFDocumentProxy) => voi
       </main>
 
       <footer className="z-10 border-t px-6 py-6 text-center text-sm text-muted-foreground sm:px-10">
-        Velin — client-side PDF editing.
+        Velin — private, in-browser file tools.
       </footer>
     </div>
   );
