@@ -11,3 +11,11 @@ export function downloadBlob(blob: Blob, fileName: string) {
   // and would otherwise find the URL already gone.
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
+
+/** Download raw bytes, e.g. a saved PDF. */
+export function downloadBytes(bytes: Uint8Array, fileName: string, type: string) {
+  // Copy into a plain ArrayBuffer: Blob won't take a view of a SharedArrayBuffer.
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  downloadBlob(new Blob([buffer], { type }), fileName);
+}
