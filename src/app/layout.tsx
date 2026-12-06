@@ -24,7 +24,10 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Velin — Private, in-browser PDF editing",
+  title: {
+    default: "Velin — Private, in-browser PDF editing",
+    template: "%s — Velin", // tool pages set just their own name
+  },
   description:
     "Velin is a client-side PDF editor. Remove pages, add text, sign, and draw — all in your browser. Nothing is ever uploaded.",
 };
