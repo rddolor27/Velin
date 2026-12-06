@@ -22,6 +22,12 @@ type Mediabunny = typeof import("mediabunny");
 let library: Promise<Mediabunny> | undefined;
 const loadMediabunny = () => (library ??= import("mediabunny"));
 
+/**
+ * For file pickers. Extensions cover containers that some systems don't map to
+ * a video/audio MIME type (MKV in particular).
+ */
+export const MEDIA_ACCEPT = "video/*,audio/*,.mkv,.mov,.m4a,.flac,.ogg,.ts";
+
 export interface VideoInfo {
   codec: string | null;
   /** Display size, after rotation and pixel aspect ratio. */

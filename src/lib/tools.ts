@@ -1,4 +1,4 @@
-import { Eraser, FilePen, type LucideIcon } from "lucide-react";
+import { Eraser, FilePen, Scissors, type LucideIcon } from "lucide-react";
 
 export type ToolCategory = "PDF" | "Image" | "Video";
 
@@ -36,6 +36,16 @@ export const TOOLS: ToolInfo[] = [
       "Key out the background color of logos, product shots and screenshots, and save a transparent PNG.",
     category: "Image",
     icon: Eraser,
+  },
+  {
+    id: "cut-video",
+    href: "/cut-video",
+    name: "Cut Video",
+    summary: "Trim video and audio to the part you need",
+    description:
+      "Trim to the exact frame, keep or drop the sound, or extract the audio. MP4 cuts copy the video without re-encoding.",
+    category: "Video",
+    icon: Scissors,
   },
 ];
 
