@@ -5,7 +5,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { ToolSwitcher } from "./tool-switcher";
 
 interface ToolHeaderProps {
-  /** The active tool's id from `lib/tools`; omit on pages that aren't a tool. */
+  /** The active tool's id from `lib/tools`; omit on the hub to hide the switcher. */
   toolId?: string;
   /** Tool actions, rendered before the theme toggle. */
   children?: React.ReactNode;
@@ -19,10 +19,14 @@ export function ToolHeader({ toolId, children, className }: ToolHeaderProps) {
       <Link href="/" className="font-serif text-2xl font-semibold tracking-tight">
         Velin
       </Link>
-      <span aria-hidden className="text-lg text-muted-foreground/40">
-        /
-      </span>
-      <ToolSwitcher currentId={toolId} />
+      {toolId && (
+        <>
+          <span aria-hidden className="text-lg text-muted-foreground/40">
+            /
+          </span>
+          <ToolSwitcher currentId={toolId} />
+        </>
+      )}
       <div className="ml-auto flex items-center gap-2">
         {children}
         <ThemeToggle />

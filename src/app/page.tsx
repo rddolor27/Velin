@@ -1,5 +1,5 @@
-import { EditorLoader } from "@/components/editor/editor-loader";
+import { Hub } from "@/components/hub/hub";
 
 export default function Home() {
-  return <EditorLoader />;
+  return <Hub />;
 }

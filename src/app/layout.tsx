@@ -25,11 +25,11 @@ const fraunces = Fraunces({
 
 export const metadata: Metadata = {
   title: {
-    default: "Velin — Private, in-browser PDF editing",
+    default: "Velin — Private, in-browser file tools",
     template: "%s — Velin", // tool pages set just their own name
   },
   description:
-    "Velin is a client-side PDF editor. Remove pages, add text, sign, and draw — all in your browser. Nothing is ever uploaded.",
+    "Velin is a set of private file tools for PDFs, images, and video that run entirely in your browser. Nothing is ever uploaded.",
 };
 
 export default function RootLayout({
