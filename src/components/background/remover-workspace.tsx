@@ -12,6 +12,7 @@ import {
   MAX_SOFTNESS,
   MAX_TOLERANCE,
   applyColorKey,
+  keyDistances,
   type ColorKeyOptions,
   type KeyMode,
 } from "@/lib/image/color-key";
@@ -65,13 +66,18 @@ export function RemoverWorkspace({ source, onOpen, busy }: Props) {
     [colors, tolerance, softness, mode, defringe],
   );
 
+  // Color distances only change with the colors, so slider moves just re-threshold them.
+  const distances = useMemo(() => keyDistances(preview, colors), [preview, colors]);
+
   // Re-key the preview at most once per frame while sliders move.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const frame = requestAnimationFrame(() => paintPixels(canvas, applyColorKey(preview, options)));
+    const frame = requestAnimationFrame(() =>
+      paintPixels(canvas, applyColorKey(preview, options, distances)),
+    );
     return () => cancelAnimationFrame(frame);
-  }, [preview, options]);
+  }, [preview, options, distances]);
 
   const scaledPreview = preview.width < bitmap.width;
 

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { applyColorKey, type ColorKeyOptions, type PixelBuffer } from "./color-key";
+import {
+  applyColorKey,
+  keyDistances,
+  type ColorKeyOptions,
+  type PixelBuffer,
+} from "./color-key";
 
 type Px = [number, number, number] | [number, number, number, number];
 
@@ -178,6 +183,21 @@ describe("applyColorKey", () => {
   it("defringe leaves fully kept pixels alone", () => {
     const out = applyColorKey(image([[W, [10, 20, 30]]]), opts({ defringe: true }));
     expect(rgbAt(out, 1)).toEqual([10, 20, 30]);
+  });
+
+  it("gives the same result with precomputed distances", () => {
+    const src = ringed();
+    const o = opts({ mode: "connected", tolerance: 0.05, softness: 0.2, defringe: true });
+    const cached = keyDistances(src, o.colors);
+    expect(Array.from(applyColorKey(src, o, cached).data)).toEqual(
+      Array.from(applyColorKey(src, o).data),
+    );
+  });
+
+  it("treats already-transparent pixels as zero distance", () => {
+    const { distSq } = keyDistances(image([[[9, 9, 9, 0], K]]), [WHITE]);
+    expect(distSq[0]).toBe(0);
+    expect(distSq[1]).toBeGreaterThan(0);
   });
 
   it("returns an unchanged copy when there is nothing to key", () => {

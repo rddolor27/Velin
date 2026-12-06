@@ -25,11 +25,19 @@ export function toHex({ r, g, b }: RGB): string {
 }
 
 /**
- * "Redmean" weighted RGB distance, squared. It follows perceived difference far
- * better than plain RGB distance (green counts most, red/blue weights shift with
- * redness) while staying cheap enough to run per pixel.
+ * "Redmean" weighted RGB distance, squared and unnormalised. It follows
+ * perceived difference far better than plain RGB distance (green counts most,
+ * red/blue weights shift with redness) while staying cheap enough to run per
+ * pixel. Hot loops compare it against squared thresholds to skip the root.
  */
-function redmeanSquared(r1: number, g1: number, b1: number, r2: number, g2: number, b2: number) {
+export function rawDistanceSquared(
+  r1: number,
+  g1: number,
+  b1: number,
+  r2: number,
+  g2: number,
+  b2: number,
+): number {
   const rMean = (r1 + r2) / 2;
   const dr = r1 - r2;
   const dg = g1 - g2;
@@ -37,8 +45,8 @@ function redmeanSquared(r1: number, g1: number, b1: number, r2: number, g2: numb
   return (2 + rMean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rMean) / 256) * db * db;
 }
 
-// Black ↔ white is the largest redmean distance, so it normalises the scale.
-const MAX_DISTANCE = Math.sqrt(redmeanSquared(0, 0, 0, 255, 255, 255));
+/** Black ↔ white, the largest raw distance; dividing by it normalises to 0–1. */
+export const RAW_DISTANCE_MAX = Math.sqrt(rawDistanceSquared(0, 0, 0, 255, 255, 255));
 
 /** Perceptual distance of two colors given as channels, 0 (same) – 1 (black vs white). */
 export function channelDistance(
@@ -49,7 +57,7 @@ export function channelDistance(
   g2: number,
   b2: number,
 ): number {
-  return Math.sqrt(redmeanSquared(r1, g1, b1, r2, g2, b2)) / MAX_DISTANCE;
+  return Math.sqrt(rawDistanceSquared(r1, g1, b1, r2, g2, b2)) / RAW_DISTANCE_MAX;
 }
 
 /** Perceptual distance of two colors, 0 (same) – 1 (black vs white). */
