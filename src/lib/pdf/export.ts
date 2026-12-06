@@ -11,6 +11,7 @@ import {
 } from "pdf-lib";
 
 import { pageToPdf } from "@/lib/coords";
+import { downloadBlob } from "@/lib/download";
 import { strokePath } from "@/lib/ink";
 import { BASELINE_RATIO, LINE_HEIGHT } from "@/lib/text-metrics";
 import type { Annotation, PageEntry, StandardFontKey } from "@/lib/types";
@@ -247,11 +248,5 @@ export async function exportPdf({
 export function downloadPdf(bytes: Uint8Array, fileName: string) {
   const ab = new ArrayBuffer(bytes.byteLength);
   new Uint8Array(ab).set(bytes);
-  const blob = new Blob([ab], { type: "application/pdf" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(new Blob([ab], { type: "application/pdf" }), fileName);
 }
