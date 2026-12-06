@@ -4,10 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, ImageUp, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 
+import { cn } from "@/lib/utils";
 import { downloadBlob } from "@/lib/download";
 import { formatBytes, outputFileName } from "@/lib/file-name";
 import { encodePixels, paintPixels, readPixels } from "@/lib/image/canvas";
-import type { RGB } from "@/lib/image/color";
+import { toHex, type RGB } from "@/lib/image/color";
 import {
   MAX_SOFTNESS,
   MAX_TOLERANCE,
@@ -18,6 +19,7 @@ import {
 } from "@/lib/image/color-key";
 import { detectBackground } from "@/lib/image/detect-background";
 import { fitInBox } from "@/lib/image/dimensions";
+import { sampleColor } from "@/lib/image/sample";
 import { useElementSize } from "@/lib/use-element-size";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -27,7 +29,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { FileInput, type FileInputHandle } from "@/components/shared/file-input";
 import { ToolHeader } from "@/components/shared/tool-header";
 import type { ImageSource } from "./background-remover";
-import { KeyColors } from "./key-colors";
+import { KeyColors, type PickMode } from "./key-colors";
 
 /** Wait until the browser has painted, so a busy state shows before heavy work. */
 const nextPaint = () =>
@@ -48,6 +50,8 @@ export function RemoverWorkspace({ source, onOpen, busy }: Props) {
   const [mode, setMode] = useState<KeyMode>("connected");
   const [defringe, setDefringe] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [picking, setPicking] = useState<PickMode | null>(null);
+  const [hovered, setHovered] = useState<RGB | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -78,6 +82,38 @@ export function RemoverWorkspace({ source, onOpen, busy }: Props) {
     );
     return () => cancelAnimationFrame(frame);
   }, [preview, options, distances]);
+
+  useEffect(() => {
+    if (!picking) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPicking(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [picking]);
+
+  /** The original (un-keyed) color under the pointer — what the eyedropper picks. */
+  const colorAt = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return sampleColor(
+      preview,
+      ((e.clientX - rect.left) / rect.width) * preview.width,
+      ((e.clientY - rect.top) / rect.height) * preview.height,
+    );
+  };
+
+  const pick = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!picking) return;
+    const color = colorAt(e);
+    const hex = toHex(color);
+    setColors((prev) =>
+      picking === "replace"
+        ? [color]
+        : prev.some((c) => toHex(c) === hex)
+          ? prev
+          : [...prev, color],
+    );
+    setPicking(null);
+    setHovered(null);
+  };
 
   const scaledPreview = preview.width < bitmap.width;
 
@@ -120,10 +156,23 @@ export function RemoverWorkspace({ source, onOpen, busy }: Props) {
           ref={stageRef}
           className="relative flex min-h-[45vh] flex-1 items-center justify-center overflow-hidden bg-muted/50 p-6"
         >
+          {picking && (
+            <div className="pointer-events-none absolute left-1/2 top-4 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border bg-background/90 px-3 py-1.5 text-xs shadow-sm backdrop-blur">
+              <span
+                className="h-4 w-4 rounded-full border"
+                style={{ backgroundColor: hovered ? toHex(hovered) : "transparent" }}
+              />
+              {picking === "add" ? "Click to add a color" : "Click the background to pick its color"}
+              <span className="text-muted-foreground">· Esc to cancel</span>
+            </div>
+          )}
           <canvas
             ref={canvasRef}
             aria-label="Preview with the background removed"
-            className="velin-checker shadow-lg"
+            className={cn("velin-checker shadow-lg", picking && "cursor-crosshair")}
+            onPointerDown={pick}
+            onPointerMove={(e) => picking && setHovered(colorAt(e))}
+            onPointerLeave={() => setHovered(null)}
             style={{
               width: display.width,
               height: display.height,
@@ -136,7 +185,12 @@ export function RemoverWorkspace({ source, onOpen, busy }: Props) {
         <aside className="w-full shrink-0 space-y-6 overflow-y-auto border-t bg-background p-5 md:w-80 md:border-l md:border-t-0">
           <section className="space-y-3">
             <h2 className="text-sm font-medium">Background color</h2>
-            <KeyColors colors={colors} onChange={setColors} />
+            <KeyColors
+              colors={colors}
+              onChange={setColors}
+              picking={picking}
+              onPickingChange={setPicking}
+            />
             {!detected && (
               <p className="text-xs text-muted-foreground">
                 The edges are already transparent — add a color to remove.
