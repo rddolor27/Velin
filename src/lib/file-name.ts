@@ -12,6 +12,19 @@ export function outputFileName(inputName: string, suffix: string, extension: str
   return suffix ? `${base} (${suffix})${ext}` : `${base}${ext}`;
 }
 
+/**
+ * `name`, or "name (2).ext", "name (3).ext"… — the first one not in `taken`,
+ * which it's then added to. Compared case-insensitively, as most file systems do.
+ */
+export function uniqueName(name: string, taken: Set<string>): string {
+  const base = baseName(name);
+  const extension = name.slice(base.length);
+  let candidate = name;
+  for (let n = 2; taken.has(candidate.toLowerCase()); n++) candidate = `${base} (${n})${extension}`;
+  taken.add(candidate.toLowerCase());
+  return candidate;
+}
+
 const UNITS = ["B", "KB", "MB", "GB", "TB"];
 
 /** Human-readable size in binary units: 512 B, 1.5 KB, 23 MB. */

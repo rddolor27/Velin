@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { baseName, formatBytes, outputFileName } from "./file-name";
+import { baseName, formatBytes, outputFileName, uniqueName } from "./file-name";
+
+describe("uniqueName", () => {
+  it("numbers repeats before the extension", () => {
+    const taken = new Set<string>();
+    expect(uniqueName("photo.webp", taken)).toBe("photo.webp");
+    expect(uniqueName("photo.webp", taken)).toBe("photo (2).webp");
+    expect(uniqueName("Photo.WEBP", taken)).toBe("Photo (3).WEBP");
+  });
+
+  it("handles names without an extension", () => {
+    const taken = new Set(["notes"]);
+    expect(uniqueName("notes", taken)).toBe("notes (2)");
+  });
+});
 
 describe("baseName", () => {
   it("drops only the last extension", () => {
