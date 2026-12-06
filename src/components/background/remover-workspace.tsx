@@ -23,6 +23,7 @@ import { sampleColor } from "@/lib/image/sample";
 import { useElementSize } from "@/lib/use-element-size";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -34,6 +35,16 @@ import { KeyColors, type PickMode } from "./key-colors";
 /** Wait until the browser has painted, so a busy state shows before heavy work. */
 const nextPaint = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+
+type View = "result" | "original";
+type Backdrop = "checker" | "white" | "black";
+
+/** What to show behind the preview — edge halos hide on some backdrops and not others. */
+const BACKDROPS: { id: Backdrop; label: string; className: string }[] = [
+  { id: "checker", label: "Checkerboard", className: "velin-checker" },
+  { id: "white", label: "White", className: "bg-white" },
+  { id: "black", label: "Black", className: "bg-black" },
+];
 
 interface Props {
   source: ImageSource;
@@ -52,6 +63,8 @@ export function RemoverWorkspace({ source, onOpen, busy }: Props) {
   const [exporting, setExporting] = useState(false);
   const [picking, setPicking] = useState<PickMode | null>(null);
   const [hovered, setHovered] = useState<RGB | null>(null);
+  const [view, setView] = useState<View>("result");
+  const [backdrop, setBackdrop] = useState<Backdrop>("checker");
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -78,10 +91,10 @@ export function RemoverWorkspace({ source, onOpen, busy }: Props) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const frame = requestAnimationFrame(() =>
-      paintPixels(canvas, applyColorKey(preview, options, distances)),
+      paintPixels(canvas, view === "original" ? preview : applyColorKey(preview, options, distances)),
     );
     return () => cancelAnimationFrame(frame);
-  }, [preview, options, distances]);
+  }, [preview, options, distances, view]);
 
   useEffect(() => {
     if (!picking) return;
@@ -154,7 +167,7 @@ export function RemoverWorkspace({ source, onOpen, busy }: Props) {
       <div className="flex min-h-0 flex-1 flex-col border-t md:flex-row">
         <main
           ref={stageRef}
-          className="relative flex min-h-[45vh] flex-1 items-center justify-center overflow-hidden bg-muted/50 p-6"
+          className="relative flex min-h-[45vh] flex-1 items-center justify-center overflow-hidden bg-muted/50 p-6 pb-20"
         >
           {picking && (
             <div className="pointer-events-none absolute left-1/2 top-4 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border bg-background/90 px-3 py-1.5 text-xs shadow-sm backdrop-blur">
@@ -169,7 +182,11 @@ export function RemoverWorkspace({ source, onOpen, busy }: Props) {
           <canvas
             ref={canvasRef}
             aria-label="Preview with the background removed"
-            className={cn("velin-checker shadow-lg", picking && "cursor-crosshair")}
+            className={cn(
+              "shadow-lg",
+              BACKDROPS.find((b) => b.id === backdrop)?.className,
+              picking && "cursor-crosshair",
+            )}
             onPointerDown={pick}
             onPointerMove={(e) => picking && setHovered(colorAt(e))}
             onPointerLeave={() => setHovered(null)}
@@ -180,6 +197,44 @@ export function RemoverWorkspace({ source, onOpen, busy }: Props) {
               imageRendering: display.width > preview.width * 2 ? "pixelated" : "auto",
             }}
           />
+
+          <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border bg-background/90 p-1 shadow-sm backdrop-blur">
+            <ToggleGroup
+              type="single"
+              size="sm"
+              value={view}
+              onValueChange={(v) => v && setView(v as View)}
+              aria-label="Preview"
+            >
+              <ToggleGroupItem value="result" className="rounded-full px-3">
+                Result
+              </ToggleGroupItem>
+              <ToggleGroupItem value="original" className="rounded-full px-3">
+                Original
+              </ToggleGroupItem>
+            </ToggleGroup>
+            <Separator orientation="vertical" className="h-5" />
+            <ToggleGroup
+              type="single"
+              size="sm"
+              value={backdrop}
+              onValueChange={(v) => v && setBackdrop(v as Backdrop)}
+              aria-label="Preview backdrop"
+              className="pr-1"
+            >
+              {BACKDROPS.map((b) => (
+                <ToggleGroupItem
+                  key={b.id}
+                  value={b.id}
+                  aria-label={b.label}
+                  title={b.label}
+                  className="h-7 w-7 min-w-0 rounded-full p-0"
+                >
+                  <span className={cn("h-4 w-4 rounded-full border", b.className)} />
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
         </main>
 
         <aside className="w-full shrink-0 space-y-6 overflow-y-auto border-t bg-background p-5 md:w-80 md:border-l md:border-t-0">
