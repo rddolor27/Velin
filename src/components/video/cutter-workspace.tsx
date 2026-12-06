@@ -16,7 +16,7 @@ import {
 } from "@/lib/video/formats";
 import { channelLabel, codecLabel, frameRateLabel, sampleRateLabel } from "@/lib/video/labels";
 import { MEDIA_ACCEPT } from "@/lib/video/media";
-import { clampTime, type TrimRange } from "@/lib/video/range";
+import { clampTime, markEnd, markStart, type TrimRange } from "@/lib/video/range";
 import { formatTimecode } from "@/lib/video/time";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -32,6 +32,7 @@ import { FileInput, type FileInputHandle } from "@/components/shared/file-input"
 import { ToolHeader } from "@/components/shared/tool-header";
 import { Filmstrip } from "./filmstrip";
 import { MediaStage } from "./media-stage";
+import { TimecodeField } from "./timecode-field";
 import { Timeline } from "./timeline";
 import type { MediaSource } from "./video-cutter";
 
@@ -239,16 +240,33 @@ export function CutterWorkspace({ source, onOpen, busy }: Props) {
         </div>
 
         <aside className="w-full shrink-0 space-y-6 overflow-y-auto border-t bg-background p-5 md:w-80 md:border-l md:border-t-0">
-          <section className="space-y-2">
+          <section className="space-y-3">
             <h2 className="text-sm font-medium">Clip</h2>
-            <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
-              <dt className="text-muted-foreground">Start</dt>
-              <dd className="tabular-nums">{formatTimecode(range.start)}</dd>
-              <dt className="text-muted-foreground">End</dt>
-              <dd className="tabular-nums">{formatTimecode(range.end)}</dd>
-              <dt className="text-muted-foreground">Length</dt>
-              <dd className="tabular-nums">{formatTimecode(clipLength)}</dd>
-            </dl>
+            <div className="grid grid-cols-2 gap-3">
+              <TimecodeField
+                id="clip-start"
+                label="Start"
+                value={range.start}
+                onCommit={(t) => {
+                  const next = markStart(range, t, duration);
+                  setRange(next);
+                  seek(next.start);
+                }}
+              />
+              <TimecodeField
+                id="clip-end"
+                label="End"
+                value={range.end}
+                onCommit={(t) => {
+                  const next = markEnd(range, t, duration);
+                  setRange(next);
+                  seek(next.end);
+                }}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Length <span className="tabular-nums">{formatTimecode(clipLength)}</span>
+            </p>
           </section>
 
           {video && audio && (
