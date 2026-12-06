@@ -27,6 +27,8 @@ export interface ColorKeyOptions {
   /** Width (0–1) of the band above `tolerance` that fades from clear to opaque. */
   softness: number;
   mode: KeyMode;
+  /** Strip the key color's tint from semi-transparent edge pixels (no halo). */
+  defringe: boolean;
 }
 
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
@@ -107,7 +109,7 @@ export function keepOnlyBorderConnected(keep: Uint8ClampedArray, width: number, 
 
 /** Return a copy of `buf` with the key colors made transparent. The input is untouched. */
 export function applyColorKey(buf: PixelBuffer, options: ColorKeyOptions): PixelBuffer {
-  const { keep } = computeKeep(buf, options);
+  const { keep, nearest } = computeKeep(buf, options);
   if (options.mode === "connected") keepOnlyBorderConnected(keep, buf.width, buf.height);
   const src = buf.data;
   const out = new Uint8ClampedArray(src);
@@ -117,6 +119,18 @@ export function applyColorKey(buf: PixelBuffer, options: ColorKeyOptions): Pixel
     if (k === 255) continue;
     // Scale rather than overwrite, so pixels that were already translucent stay so.
     out[p + 3] = (src[p + 3] * k) / 255;
+
+    if (options.defringe && k > 0) {
+      // Treat the pixel as the subject blended over the key color,
+      // C = a·F + (1 − a)·B, and solve for the subject color F. Without this,
+      // soft edges keep a rim of the old background. The clamped array rounds
+      // and clips overshoot from the alpha being an estimate.
+      const a = k / 255;
+      const key = options.colors[nearest[i]];
+      out[p] = (src[p] - (1 - a) * key.r) / a;
+      out[p + 1] = (src[p + 1] - (1 - a) * key.g) / a;
+      out[p + 2] = (src[p + 2] - (1 - a) * key.b) / a;
+    }
   }
   return { data: out, width: buf.width, height: buf.height };
 }

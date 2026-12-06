@@ -28,8 +28,12 @@ const opts = (o: Partial<ColorKeyOptions>): ColorKeyOptions => ({
   tolerance: 0,
   softness: 0,
   mode: "global",
+  defringe: false,
   ...o,
 });
+
+/** Same rounding and clipping a Uint8ClampedArray applies, for ties that won't occur here. */
+const clampByte = (v: number) => Math.min(255, Math.max(0, Math.round(v)));
 
 /** White frame around a black ring with a white hole in the middle. */
 const ringed = () =>
@@ -131,6 +135,49 @@ describe("applyColorKey", () => {
     ]);
     const out = applyColorKey(src, opts({ mode: "connected" }));
     expect(alpha(out, 1, 1)).toBe(0);
+  });
+
+  it("defringe unmixes the key color from soft edges", () => {
+    const pink: Px = [255, 200, 200]; // white background tinted by a red edge
+    const soft = { tolerance: 0.1, softness: 0.2 };
+    const plain = applyColorKey(image([[pink]]), opts(soft));
+    const clean = applyColorKey(image([[pink]]), opts({ ...soft, defringe: true }));
+
+    const a = alpha(clean, 0) / 255;
+    expect(a).toBeGreaterThan(0);
+    expect(a).toBeLessThan(1);
+    expect(alpha(clean, 0)).toBe(alpha(plain, 0)); // only color changes
+    expect(rgbAt(plain, 0)).toEqual([255, 200, 200]);
+    expect(rgbAt(clean, 0)).toEqual(
+      [255, 200, 200].map((c) => clampByte((c - (1 - a) * 255) / a)),
+    );
+    // The white tint is gone: green and blue drop, red stays saturated.
+    expect(rgbAt(clean, 0)[1]).toBeLessThan(200);
+    expect(rgbAt(clean, 0)[0]).toBe(255);
+  });
+
+  it("defringe unmixes against the nearest key color", () => {
+    const greenish: Px = [60, 200, 60];
+    const out = applyColorKey(
+      image([[greenish]]),
+      opts({
+        colors: [WHITE, { r: 0, g: 200, b: 0 }],
+        tolerance: 0.1,
+        softness: 0.2,
+        defringe: true,
+      }),
+    );
+    const [r, g, b] = rgbAt(out, 0);
+    // Removing green spill brightens red/blue and leaves green; removing white
+    // instead would have crushed red and blue to zero.
+    expect(g).toBe(200);
+    expect(r).toBeGreaterThan(60);
+    expect(b).toBeGreaterThan(60);
+  });
+
+  it("defringe leaves fully kept pixels alone", () => {
+    const out = applyColorKey(image([[W, [10, 20, 30]]]), opts({ defringe: true }));
+    expect(rgbAt(out, 1)).toEqual([10, 20, 30]);
   });
 
   it("returns an unchanged copy when there is nothing to key", () => {
