@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   Download,
   FilePlus2,
@@ -78,6 +79,17 @@ export function Toolbar({ onOpenNew }: { onOpenNew: () => void }) {
 
   return (
     <header className="flex items-center gap-2 border-b bg-background px-3 py-2">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Link href="/" className="px-1 font-serif text-xl font-semibold tracking-tight">
+            Velin
+          </Link>
+        </TooltipTrigger>
+        <TooltipContent>All tools</TooltipContent>
+      </Tooltip>
+
+      <Separator orientation="vertical" className="mx-1 h-6" />
+
       <Button variant="outline" size="sm" onClick={onOpenNew} className="gap-2">
         <FilePlus2 className="h-4 w-4" />
         Open
