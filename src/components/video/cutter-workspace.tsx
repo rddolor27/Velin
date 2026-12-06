@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Download, FileVideo, LoaderCircle, Pause, Play, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -46,6 +46,14 @@ interface Props {
   source: MediaSource;
   onOpen: (file: File) => void;
   busy: boolean;
+}
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">
+      {children}
+    </kbd>
+  );
 }
 
 export function CutterWorkspace({ source, onOpen, busy }: Props) {
@@ -105,6 +113,55 @@ export function CutterWorkspace({ source, onOpen, busy }: Props) {
     setPlaying(false);
     if (videoRef.current) setTime(videoRef.current.currentTime);
   };
+
+  /** Where playback really is; during play the player runs ahead of `time` between frames. */
+  const now = () => (playable && videoRef.current ? videoRef.current.currentTime : time);
+
+  const handleShortcut = useEffectEvent((e: KeyboardEvent) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target instanceof HTMLElement ? e.target : null;
+    if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+    switch (e.key) {
+      case " ":
+        // Space already presses a focused button; don't act on it twice.
+        if (target?.closest("button, [role='button'], a")) return;
+        togglePlay();
+        break;
+      case "k":
+      case "K":
+        togglePlay();
+        break;
+      case "i":
+      case "I":
+        setRange(markStart(range, now(), duration));
+        break;
+      case "o":
+      case "O":
+        setRange(markEnd(range, now(), duration));
+        break;
+      case "ArrowLeft":
+      case "ArrowRight": {
+        const direction = e.key === "ArrowLeft" ? -1 : 1;
+        videoRef.current?.pause();
+        seek(now() + direction * (e.shiftKey ? 1 : step));
+        break;
+      }
+      case "Home":
+        seek(range.start);
+        break;
+      case "End":
+        seek(range.end);
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+  });
+
+  useEffect(() => {
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
 
   const changeKeep = (next: KeepTracks) => {
     setKeep(next);
@@ -305,6 +362,31 @@ export function CutterWorkspace({ source, onOpen, busy }: Props) {
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">{cutNote(format)}</p>
+          </section>
+
+          <section className="hidden space-y-2 md:block">
+            <h2 className="text-sm font-medium">Shortcuts</h2>
+            <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+              <dt>
+                <Kbd>Space</Kbd>
+              </dt>
+              <dd>Play or pause</dd>
+              <dt className="flex gap-1">
+                <Kbd>I</Kbd>
+                <Kbd>O</Kbd>
+              </dt>
+              <dd>Set the start or end at the playhead</dd>
+              <dt className="flex gap-1">
+                <Kbd>←</Kbd>
+                <Kbd>→</Kbd>
+              </dt>
+              <dd>Step a frame; with Shift, a second</dd>
+              <dt className="flex gap-1">
+                <Kbd>Home</Kbd>
+                <Kbd>End</Kbd>
+              </dt>
+              <dd>Jump to the clip&apos;s start or end</dd>
+            </dl>
           </section>
 
           <section className="space-y-1 border-t pt-4 text-xs text-muted-foreground">
