@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ImageUp } from "lucide-react";
 import { toast } from "sonner";
 
+import { usePasteImage } from "@/lib/clipboard";
 import { decodeImage, readPixels } from "@/lib/image/canvas";
 import type { PixelBuffer } from "@/lib/image/color-key";
 import { FileDropZone } from "@/components/shared/file-drop-zone";
@@ -52,6 +53,8 @@ export function BackgroundRemover() {
     }
   }, []);
 
+  usePasteImage(open);
+
   if (!source) {
     return (
       <ToolLanding
@@ -69,7 +72,7 @@ export function BackgroundRemover() {
           busy={busy}
           icon={ImageUp}
           title="Drop an image here, or click to browse"
-          hint="PNG, JPG, WebP, GIF, AVIF and more."
+          hint="PNG, JPG, WebP and more — or paste one from your clipboard."
           onFiles={([file]) => void open(file)}
         />
       </ToolLanding>

@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, ImageUp, LoaderCircle } from "lucide-react";
+import { Copy, Download, ImageUp, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
+import { canCopyImages, copyPng } from "@/lib/clipboard";
 import { downloadBlob } from "@/lib/download";
 import { formatBytes, outputFileName } from "@/lib/file-name";
 import { encodePixels, paintPixels, readPixels } from "@/lib/image/canvas";
@@ -130,20 +131,39 @@ export function RemoverWorkspace({ source, onOpen, busy }: Props) {
 
   const scaledPreview = preview.width < bitmap.width;
 
+  /** Key the full-resolution image (capped at the canvas budget) and encode it as PNG. */
+  const renderFull = async () => {
+    await nextPaint();
+    const full = scaledPreview ? readPixels(bitmap) : preview;
+    const blob = await encodePixels(applyColorKey(full, options));
+    return { blob, capped: full.width < bitmap.width, width: full.width, height: full.height };
+  };
+
   const download = async () => {
     setExporting(true);
     try {
-      await nextPaint();
-      const full = scaledPreview ? readPixels(bitmap) : preview;
-      const blob = await encodePixels(applyColorKey(full, options));
+      const { blob, capped, width, height } = await renderFull();
       downloadBlob(blob, outputFileName(file.name, "no background", "png"));
-      if (full.width < bitmap.width) {
-        toast.info(`Saved at ${full.width}×${full.height}, the largest size browsers handle reliably.`);
+      if (capped) {
+        toast.info(`Saved at ${width}×${height}, the largest size browsers handle reliably.`);
       } else {
         toast.success(`Saved a ${formatBytes(blob.size)} PNG.`);
       }
     } catch (err) {
       toast.error((err as Error)?.message || "Couldn't save the image.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const copy = async () => {
+    setExporting(true);
+    try {
+      // Started synchronously inside the click so Safari permits the write.
+      await copyPng(renderFull().then((r) => r.blob));
+      toast.success("Copied to the clipboard.");
+    } catch {
+      toast.error("Couldn't copy the image to the clipboard.");
     } finally {
       setExporting(false);
     }
@@ -156,6 +176,17 @@ export function RemoverWorkspace({ source, onOpen, busy }: Props) {
           <ImageUp />
           New image
         </Button>
+        {canCopyImages() && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={copy}
+            disabled={exporting || colors.length === 0}
+          >
+            <Copy />
+            Copy
+          </Button>
+        )}
         <Button size="sm" onClick={download} disabled={exporting || colors.length === 0}>
           {exporting ? <LoaderCircle className="animate-spin" /> : <Download />}
           Download PNG
